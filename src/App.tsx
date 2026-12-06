@@ -34,15 +34,14 @@ export default function App() {
     return (
       <main className="auth-shell">
         <div className="card stack auth-card" style={{ textAlign: 'center' }}>
-          <h1 className="logo">GiftExchange</h1>
+          <h1 className="logo">Secret Bubba</h1>
           <p className="muted">
             Sign in with Discord to join groups, share wishlists, and get DM alerts for anonymous messages.
           </p>
           {authError && <div className="alert">{authError}</div>}
           <button
             type="button"
-            className="btn-primary"
-            style={{ background: '#5865F2', color: '#fff', marginTop: 8 }}
+            className="btn-primary btn-discord"
             onClick={signInWithDiscord}
           >
             Continue with Discord
@@ -55,7 +54,7 @@ export default function App() {
   return (
     <div className="app-shell">
       <header className="topbar">
-        <h1 className="logo">GiftExchange</h1>
+        <h1 className="logo">Secret Bubba</h1>
         <nav className="tabs">
           {(['groups', 'wishlist', 'chat'] as const).map((t) => (
             <button
