@@ -1,122 +1,99 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useEffect, useState } from 'react';
+import type { Session } from '@supabase/supabase-js';
+import { supabase } from './lib/supabase';
+import GroupPanel, { type Group, type Recipient } from './components/GroupPanel';
+import WishlistPanel from './components/WishlistPanel';
+import ChatPanel from './components/ChatPanel';
+import './App.css';
 
-function App() {
-  const [count, setCount] = useState(0)
+export default function App() {
+  const [session, setSession] = useState<Session | null>(null);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [tab, setTab] = useState<'groups' | 'wishlist' | 'chat'>('groups');
+  const [selectedGroup, setSelectedGroup] = useState<Group | null>(null);
+  const [recipient, setRecipient] = useState<Recipient | null>(null);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setSession(data.session));
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, s) => setSession(s));
+    return () => listener.subscription.unsubscribe();
+  }, []);
+
+  const signInWithDiscord = async () => {
+    setAuthError(null);
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'discord',
+      options: {
+        redirectTo: window.location.origin + window.location.pathname,
+      },
+    });
+    if (error) setAuthError(error.message);
+  };
+
+  if (!session) {
+    return (
+      <main className="auth-shell">
+        <div className="card stack auth-card" style={{ textAlign: 'center' }}>
+          <h1 className="logo">GiftExchange</h1>
+          <p className="muted">
+            Sign in with Discord to join groups, share wishlists, and get DM alerts for anonymous messages.
+          </p>
+          {authError && <div className="alert">{authError}</div>}
+          <button
+            type="button"
+            className="btn-primary"
+            style={{ background: '#5865F2', color: '#fff', marginTop: 8 }}
+            onClick={signInWithDiscord}
+          >
+            Continue with Discord
+          </button>
+        </div>
+      </main>
+    );
+  }
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
+    <div className="app-shell">
+      <header className="topbar">
+        <h1 className="logo">GiftExchange</h1>
+        <nav className="tabs">
+          {(['groups', 'wishlist', 'chat'] as const).map((t) => (
+            <button
+              key={t}
+              className={tab === t ? 'active' : ''}
+              onClick={() => setTab(t)}
+            >
+              {t.charAt(0).toUpperCase() + t.slice(1)}
+            </button>
+          ))}
+        </nav>
+        <button className="btn-text-danger" onClick={() => supabase.auth.signOut()}>
+          Sign Out
         </button>
-      </section>
+      </header>
 
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+      <main className="content">
+        {tab === 'groups' && (
+          <GroupPanel
+            userId={session.user.id}
+            selectedGroup={selectedGroup}
+            recipient={recipient}
+            onSelectGroup={(g, r) => {
+              setSelectedGroup(g);
+              setRecipient(r);
+            }}
+          />
+        )}
+        {tab === 'wishlist' && (
+          <WishlistPanel userId={session.user.id} recipient={recipient} />
+        )}
+        {tab === 'chat' && (
+          <ChatPanel
+            groupId={selectedGroup?.is_drawn ? selectedGroup.id : null}
+            recipientName={recipient?.display_name ?? null}
+          />
+        )}
+      </main>
+    </div>
+  );
 }
-
-export default App
