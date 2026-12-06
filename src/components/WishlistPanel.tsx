@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import {
   RETAILER_META,
-  Retailer,
+  type Retailer,
   detectRetailer,
   normalizeUrl,
 } from '../utils/retailers';
